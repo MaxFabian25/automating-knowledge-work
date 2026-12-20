@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 import sys
@@ -35,3 +36,12 @@ if changed != bytes(score):
         shutil.copytree(root / "case", work / "cases/pub-tansy")
         shutil.copytree(root / "data-room", work / "dist/pub-tansy")
         subprocess.run([*python, generator.name], cwd=work, check=True)
+        if changed != bytes(generator):
+            print("Checking the archived data room with a test deployment configuration.", flush=True)
+            with (work / "wrangler.pub-tansy.jsonc").open("x", encoding="utf-8") as fixture:
+                json.dump({
+                    "name": "akw-data-room",
+                    "compatibility_date": "2026-11-01",
+                    "assets": {"directory": "dist/pub-tansy", "not_found_handling": "404-page"},
+                }, fixture)
+            subprocess.run([*python, "check.py", "--case", "pub-tansy"], cwd=work, check=True)
